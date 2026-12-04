@@ -1,0 +1,19 @@
+{
+  "target_url": "http://127.0.0.1:1234",
+  "gateway_port": 8080,
+  "api_key": "sk-6e00aaff169183f274ad850bd5d172fd",
+  "selected_model": "⚡ 自动使用 LM Studio 当前已加载模型",
+  "custom_model_alias": "my-local-ai",
+  "force_override_model": true,
+  "think_mode": "⚡ 极速秒回模式 (物理跳过思考·0思考Token·强烈推荐)",
+  "slim_mode": "🚀 极速防卡机 (锁定800字核心人设+最近6条对话·媲美原生速度)",
+  "max_tokens": 200,
+  "strip_think": true,
+  "prevent_sleep": true,
+  "lockdown": false,
+  "webapp_target_url": "http://127.0.0.1:8501/",
+  "webapp_proxy_port": 8888,
+  "webapp_password": "Admin@b80a32f8",
+  "webapp_session_secret": "4b9bb56533c88584962cfd6e3e44b14ddd990d168a570ac9",
+  "webapp_lockdown": false
+}

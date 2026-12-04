@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>✨ LoveCopilot 旗舰版 (局域网直连)</title>
+    <link rel="stylesheet" href="style.css?v=11.0">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+</head>
+<body class="theme-light">
+    <div class="sidebar glass-panel">
+        <div class="sidebar-header"><button class="btn-new-chat" onclick="createNewSession()">+ 新建恋爱局</button></div>
+        <div class="session-list" id="session-list"></div>
+        <div class="sidebar-footer">
+            <button class="btn-settings" onclick="toggleSettings(true)">⚙️ 系统配置 / 个性装扮</button>
+        </div>
+    </div>
+
+    <div class="main-chat">
+        <header class="glass-panel" style="gap: 10px; flex-wrap: wrap;">
+            <div class="header-title" id="current-session-title">当前目标：默认会话</div>
+            <div class="header-actions">
+                <button class="btn-action advice-btn" onclick="runAdvice()">💖 恋爱发展与未来规划</button>
+                <button class="btn-action danger-btn" onclick="runGlobalDiagnosis()">🚨 提取危机诊断书</button>
+            </div>
+        </header>
+        <div class="chat-window" id="chat-window"></div>
+        
+        <div class="input-area-wrapper glass-panel">
+            <div id="image-preview-container" style="display:none;">
+                <img id="image-preview" src="" alt="预览图">
+                <button class="remove-img-btn" onclick="removeImage()">✖</button>
+            </div>
+            <div class="input-area">
+                <textarea id="chat-input" rows="1" placeholder="打字或 Ctrl+V 粘贴图片... (点击上方气泡旁的 💡 可回溯案宗)" onkeydown="handleEnter(event)"></textarea>
+                <button class="btn-send" id="btn-send" onclick="sendMessage()">专家解构 🚀</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="right-panel glass-panel">
+        <div class="panel-box">
+            <div class="panel-title">🕵️‍♀️ 多 Agent 会诊记录</div>
+            <div id="agent-dashboard"><div class="empty-hint">发送消息或点击 💡。</div></div>
+        </div>
+        <div class="panel-box" style="flex:1; display:flex; flex-direction:column; position:relative;">
+            <div class="panel-title" style="justify-content: space-between;">
+                <span>💡 临床级干预策略库</span>
+                <button class="btn-expand" id="btn-expand" onclick="expandOptions()" style="display:none;">🧠 深度思维拓展</button>
+            </div>
+            <div class="options-list" id="options-container"><div class="empty-hint">等待数据输入...</div></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="settings-modal" style="display:none;">
+        <div class="settings-card" style="width: 520px; max-height: 90vh; overflow-y: auto;">
+            <h3 style="text-align: center; margin-bottom: 20px;">⚙️ 系统参数 & 个性化外观</h3>
+            <div class="form-group"><label>API Base URL</label><input type="text" id="setting-base-url"></div>
+            <div class="form-group"><label>API Key</label><input type="password" id="setting-api-key"></div>
+            <div style="display:flex; gap:10px;">
+                <div class="form-group" style="flex:1;"><label>文本模型</label><input type="text" id="setting-text-model" list="text-models-list"></div>
+                <div class="form-group" style="flex:1;"><label>视觉模型</label><input type="text" id="setting-vision-model" list="vision-models-list"></div>
+            </div>
+            
+            <hr style="margin:10px 0; border:none; border-top:1px dashed var(--border-color);">
+            
+            <div style="display:flex; gap:15px; margin-top: 15px;">
+                <div class="form-group" style="flex:1;">
+                    <label>👩 她的专属头像</label>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <img id="setting-her-avatar-preview" src="" style="width:40px; height:40px; border-radius:50%; display:none; object-fit:cover;">
+                        <input type="file" id="setting-her-avatar" accept="image/*" onchange="compressAndSaveAvatar(this, 'her_avatar')" style="font-size:12px; width: 100%;">
+                    </div>
+                    <button onclick="clearAvatar('her')" style="margin-top:5px; font-size:12px; cursor:pointer; background:transparent; border:1px solid var(--border-color); border-radius:4px; padding:2px 6px;">清除重置</button>
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label>🧑 我的专属头像</label>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <img id="setting-my-avatar-preview" src="" style="width:40px; height:40px; border-radius:50%; display:none; object-fit:cover;">
+                        <input type="file" id="setting-my-avatar" accept="image/*" onchange="compressAndSaveAvatar(this, 'my_avatar')" style="font-size:12px; width: 100%;">
+                    </div>
+                    <button onclick="clearAvatar('my')" style="margin-top:5px; font-size:12px; cursor:pointer; background:transparent; border:1px solid var(--border-color); border-radius:4px; padding:2px 6px;">清除重置</button>
+                </div>
+            </div>
+
+            <div style="display:flex; gap:15px;">
+                <div class="form-group" style="flex:1;">
+                    <label>🎨 主题风格</label>
+                    <select id="setting-theme" style="width:100%; padding:10px; border-radius:8px; border:1px solid var(--border-color); background:transparent; color:var(--text-main);">
+                        <option value="theme-light">☀️ 清爽明亮</option>
+                        <option value="theme-dark">🌙 深邃暗黑</option>
+                        <option value="theme-cyber">🔮 赛博霓虹</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label>🎨 专属气泡主色</label>
+                    <input type="color" id="setting-custom-color" style="width:100%; height:42px; padding:0; border:none; border-radius:8px; cursor:pointer;" value="#007aff">
+                </div>
+            </div>
+            
+            <datalist id="text-models-list"><option value="deepseek-chat"><option value="deepseek-v4-flash"><option value="gpt-4o-mini"></datalist>
+            <datalist id="vision-models-list"><option value="gpt-4o-mini"><option value="gpt-4o"></datalist>
+            
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="toggleSettings(false)">取消</button>
+                <button class="btn-save" onclick="saveSettings()">应用保存</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="diagnosis-modal" style="display:none;" onclick="if(event.target===this) this.style.display='none'">
+        <div class="diagnosis-card">
+            <h2 id="diag-level-text" style="text-align:center; font-size: 24px; margin-bottom: 20px;">诊断中...</h2>
+            <div class="diag-section"><h4>🎯 关系概览定性</h4><p id="diag-summary"></p></div>
+            <div class="diag-section" style="background: rgba(255, 59, 48, 0.05); border-left: 4px solid var(--danger);">
+                <h4 style="color: var(--danger);">💣 核心危险雷区预警</h4><ul id="diag-flags" style="padding-left: 20px; font-size: 14.5px; line-height: 1.6; color: var(--text-main);"></ul>
+            </div>
+            <div class="diag-section" style="background: rgba(52, 199, 89, 0.05); border-left: 4px solid #34c759;">
+                <h4 style="color: #34c759;">💡 宏观破局建议</h4><p id="diag-advice"></p>
+            </div>
+            <div style="margin-top:20px;"><h4 style="text-align: center; margin-bottom: 10px;">📈 长期情绪波动雷达</h4><div id="diag-chart" style="width: 100%; height: 250px;"></div></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="advice-modal" style="display:none;" onclick="if(event.target===this) this.style.display='none'">
+        <div class="diagnosis-card" style="border-top-color: #af52de;">
+            <h2 style="text-align:center; font-size: 24px; margin-bottom: 20px; color: #af52de;">💖 恋爱发展与未来规划</h2>
+            <div style="text-align: center; margin-bottom: 20px;">
+                <div style="font-size: 13px; color: var(--text-muted);">综合感情健康评分</div>
+                <div id="advice-score" style="font-size: 48px; font-weight: bold; color: #af52de;">--</div>
+            </div>
+            <div class="diag-section" style="background: rgba(175, 82, 222, 0.05); border-left: 4px solid #af52de;">
+                <h4 style="color: #af52de;" id="advice-expert1-name">👨‍🏫 深度亲密关系专家</h4>
+                <p id="advice-expert1-text" style="color: var(--text-main);">分析中...</p>
+            </div>
+            <div class="diag-section" style="background: rgba(255, 149, 0, 0.05); border-left: 4px solid #ff9500;">
+                <h4 style="color: #ff9500;" id="advice-expert2-name">🔮 长线恋爱规划师</h4>
+                <p id="advice-expert2-text" style="color: var(--text-main);">分析中...</p>
+            </div>
+            <div class="diag-section" style="background: rgba(0, 122, 255, 0.05); border-left: 4px solid var(--primary);">
+                <h4 style="color: var(--primary);">🎯 阶段核心行动清单</h4>
+                <ul id="advice-actions" style="padding-left: 20px; font-size: 14.5px; line-height: 1.6; color: var(--text-main);"></ul>
+            </div>
+        </div>
+    </div>
+    
+    <script src="app.js?v=11.0" defer></script>
+</body>
+</html>
